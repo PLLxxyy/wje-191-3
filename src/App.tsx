@@ -8,11 +8,14 @@ import ProfileTool from './ProfileTool';
 import { terrainRegions, dataLayers, TerrainRegion } from './terrainData';
 
 type ProfilePoint = { x: number; z: number };
-type Profile3D = THREE.Vector3[];
+type Profile3D = THREE.Vector3[] | null;
+
+const DEFAULT_WATER_LEVEL = 0.08;
 
 export default function App() {
   const [activeRegion, setActiveRegion] = useState<string>('plateau');
   const [activeLayers, setActiveLayers] = useState<string[]>([]);
+  const [waterLevel, setWaterLevel] = useState<number>(DEFAULT_WATER_LEVEL);
   const [hoverInfo, setHoverInfo] = useState<{
     lat: number; lon: number; elev: number; screenX: number; screenY: number;
   } | null>(null);
@@ -145,6 +148,7 @@ export default function App() {
 
           <Terrain
             region={region}
+            waterLevel={waterLevel}
             profilePoints={profilePoints3D}
             onPointerMove={() => {}}
             onPointerOut={() => setHoverInfo(null)}
@@ -196,6 +200,28 @@ export default function App() {
               <span>{layer.name}</span>
             </div>
           ))}
+        </div>
+
+        {/* Water level panel */}
+        <div className="water-panel">
+          <h3>水位调节</h3>
+          <div className="water-level-info">
+            <span className="info-label">当前水位</span>
+            <span className="info-value">{Math.round(waterLevel * 8000)}m</span>
+          </div>
+          <input
+            type="range"
+            min="0"
+            max="0.4"
+            step="0.002"
+            value={waterLevel}
+            onChange={(e) => setWaterLevel(parseFloat(e.target.value))}
+            className="water-slider"
+          />
+          <div className="water-scale">
+            <span>0m</span>
+            <span>3200m</span>
+          </div>
         </div>
 
         {/* Region panel */}

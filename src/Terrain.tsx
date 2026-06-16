@@ -7,12 +7,13 @@ const SEGMENTS = 200;
 
 interface TerrainProps {
   region: TerrainRegion;
+  waterLevel: number;
   onPointerMove?: (point: THREE.Vector3, nx: number, nz: number, height: number) => void;
   onPointerOut?: () => void;
   profilePoints?: THREE.Vector3[] | null;
 }
 
-export default function Terrain({ region, onPointerMove, onPointerOut, profilePoints }: TerrainProps) {
+export default function Terrain({ region, waterLevel, onPointerMove, onPointerOut, profilePoints }: TerrainProps) {
   const meshRef = useRef<THREE.Mesh>(null);
 
   const { geometry, colors, heightData } = useMemo(() => {
@@ -37,34 +38,29 @@ export default function Terrain({ region, onPointerMove, onPointerOut, profilePo
 
       pos.setY(i, h);
 
-      // Color based on height
       const hn = heights[Math.min(idx, heights.length - 1)];
       let r, g, b;
-      if (hn < 0.08) {
-        // Water
+      if (hn < waterLevel) {
         r = 0.15; g = 0.35; b = 0.65;
-      } else if (hn < 0.15) {
-        // Shore / lowland
-        r = 0.22; g = 0.52; b = 0.28;
-      } else if (hn < 0.35) {
-        // Grassland
-        const t = (hn - 0.15) / 0.2;
+      } else if (hn < waterLevel + 0.07) {
+        const t = (hn - waterLevel) / 0.07;
+        r = 0.22 * t + 0.15 * (1 - t);
+        g = 0.52 * t + 0.35 * (1 - t);
+        b = 0.28 * t + 0.65 * (1 - t);
+      } else if (hn < waterLevel + 0.27) {
+        const t = (hn - waterLevel - 0.07) / 0.2;
         r = 0.22 + t * 0.15; g = 0.52 - t * 0.1; b = 0.28 - t * 0.05;
-      } else if (hn < 0.55) {
-        // Forest / rocky
-        const t = (hn - 0.35) / 0.2;
+      } else if (hn < waterLevel + 0.47) {
+        const t = (hn - waterLevel - 0.27) / 0.2;
         r = 0.37 + t * 0.2; g = 0.42 - t * 0.08; b = 0.23 + t * 0.1;
-      } else if (hn < 0.7) {
-        // High altitude rock
-        const t = (hn - 0.55) / 0.15;
+      } else if (hn < waterLevel + 0.62) {
+        const t = (hn - waterLevel - 0.47) / 0.15;
         r = 0.57 + t * 0.2; g = 0.44 + t * 0.15; b = 0.33 + t * 0.2;
       } else {
-        // Snow
-        const t = Math.min(1, (hn - 0.7) / 0.15);
+        const t = Math.min(1, (hn - waterLevel - 0.62) / 0.15);
         r = 0.77 + t * 0.2; g = 0.59 + t * 0.35; b = 0.53 + t * 0.42;
       }
 
-      // Add subtle noise for variation
       const n = (hash(i) - 0.5) * 0.04;
       col[i * 3] = Math.max(0, Math.min(1, r + n));
       col[i * 3 + 1] = Math.max(0, Math.min(1, g + n));
@@ -75,7 +71,7 @@ export default function Terrain({ region, onPointerMove, onPointerOut, profilePo
     geo.computeVertexNormals();
 
     return { geometry: geo, colors: col, heightData: heights };
-  }, [region]);
+  }, [region, waterLevel]);
 
   const handlePointerMove = (e: THREE.Event & { point: THREE.Vector3 }) => {
     if (!onPointerMove) return;
@@ -105,7 +101,7 @@ export default function Terrain({ region, onPointerMove, onPointerOut, profilePo
       </mesh>
 
       {/* Water plane */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, TERRAIN_SIZE * 0.08 * 0.45, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, TERRAIN_SIZE * waterLevel * 0.45, 0]}>
         <planeGeometry args={[TERRAIN_SIZE, TERRAIN_SIZE]} />
         <meshStandardMaterial
           color="#1a5276"
